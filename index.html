@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Romm Convent - Plan, Checklist & Remark Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;600;700&display=swap');
+        body {
+            font-family: 'Chakra+Petch', sans-serif;
+            background-color: #0b1329;
+            color: #e2e8f0;
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #1c2541; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 3px; }
+        .room-card { transition: all 0.2s ease-in-out; }
+        .room-card:hover { transform: translateY(-2px); }
+        
+        .custom-checkbox {
+            width: 19px;
+            height: 19px;
+            appearance: none;
+            -webkit-appearance: none;
+            border: 2px solid #475569;
+            border-radius: 6px;
+            background-color: #1e293b;
+            cursor: pointer;
+            display: grid;
+            place-content: center;
+            transition: all 0.15s ease;
+        }
+        .custom-checkbox:checked {
+            background-color: #10b981;
+            border-color: #10b981;
+        }
+        .custom-checkbox:checked::before {
+            content: "\f00c";
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
+            color: white;
+            font-size: 10px;
+        }
+    </style>
+</head>
+<body class="p-3 md:p-6 min-h-screen">
+
+    <div class="max-w-7xl mx-auto">
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-700 pb-4 mb-5 gap-4">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold text-white tracking-wide flex items-center gap-2">
+                    <i class="fa-solid fa-map-layer-group text-cyan-400"></i> ROMM CONVENT
+                </h1>
+            </div>
+
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            
+            <div class="lg:col-span-4 bg-slate-900/60 border border-slate-800 rounded-2xl p-4 backdrop-blur-md flex flex-col gap-4">
+                
+                <div class="flex flex-col gap-2 bg-slate-950/50 p-3 rounded-xl border border-slate-800">
+                    <div class="relative flex-1">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
+                            <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                        </span>
+                        <input type="text" id="search-input" oninput="filterRooms()" 
+                            placeholder="ค้นหาเลขห้อง, บ้านเลขที่, Type..."
+                            class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-9 pr-4 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                    </div>
+                    <div>
+                        <select id="floor-filter" onchange="filterRooms()" 
+                            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-sm text-slate-300 focus:outline-none focus:border-cyan-500">
+                            <option value="ALL">🏢 ทุกชั้น</option>
+                            <option value="17">ชั้น 17</option>
+                            <option value="18">ชั้น 18</option>
+                            <option value="19">ชั้น 19</option>
+                            <option value="20">ชั้น 20</option>
+                            <option value="21">ชั้น 21</option>
+                            <option value="22">ชั้น 22</option>
+                            <option value="22A">ชั้น 22A</option>
+                            <option value="24">ชั้น 24</option>
+                            <option value="25">ชั้น 25</option>
+                            <option value="26">ชั้น 26</option>
+                            <option value="27">ชั้น 27</option>
+                            <option value="28">ชั้น 28</option>
+                        </select>
+                    </div>
+                    <div>
+                        <select id="inspect-date-filter" onchange="filterRooms()" 
+                            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-sm text-slate-300 focus:outline-none focus:border-cyan-500">
+                            <option value="ALL">🗓️ กำหนดนัดลูกค้า (ทั้งหมด)</option>
+                            <option value="HAS_DATE">มีนัดหมายแล้ว (ระบุวัน/มีนัดตรวจ)</option>
+                            <option value="NO_DATE">ยังไม่มีนัดหมาย (-)</option>
+                            <option value="MAY_2026">นัดหมายภายใน พ.ค. 2026</option>
+                            <option value="JUNE_2026">นัดหมายภายใน มิ.ย. 2026</option>
+                            <option value="JUNE_2026">นัดหมายภายใน มิ.ย. 2026</option>
+                            
+                        </select>
+                        <button onclick="sortRoomsByInspectDate()" 
+                            class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold py-2 rounded-xl transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-sort-amount-down"></i> เรียงตามวันนัดตรวจ (เร็วสุดไปช้าสุด)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5 max-h-[760px] overflow-y-auto pr-1 custom-scrollbar" id="room-grid-container">
+                </div>
+            </div>
+
+            <div class="lg:col-span-8 flex flex-col gap-4">
+                
+                <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 shadow-xl">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-700/60 pb-3">
+                        <div>
+                            <span id="selected-room-type" class="text-xs font-bold uppercase text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded">Type</span>
+                            <h3 class="text-2xl font-bold text-white mt-1" id="selected-room-title">กรุณาเลือกห้องพัก</h3>
+                            <p class="text-xs text-slate-400" id="selected-room-house">บ้านเลขที่: -</p>
+                        </div>
+                        <div class="text-left sm:text-right flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto bg-slate-950/40 sm:bg-transparent p-2 sm:p-0 rounded-lg">
+                            <span class="text-xs text-slate-400 font-semibold">เปอร์เซ็นต์ห้องพัก</span>
+                            <span class="text-4xl font-black text-emerald-400" id="selected-room-percent">0%</span>
+                        </div>
+                    </div>
+                    <div class="w-full bg-slate-950 rounded-full h-2.5 mt-3 overflow-hidden border border-slate-900">
+                        <div id="selected-room-progress-bar" class="bg-gradient-to-r from-amber-500 to-emerald-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 text-xs">
+                        <div class="bg-slate-900/50 p-2 rounded-xl border border-slate-750">
+                            <span class="text-slate-500 block mb-0.5"><i class="fa-solid fa-circle-check text-cyan-500"></i> สถานะการตรวจ</span>
+                            <span id="info-status" class="font-bold text-cyan-400">-</span>
+                        </div>
+                        <div class="bg-slate-900/50 p-2 rounded-xl border border-slate-750">
+                            <span class="text-slate-500 block mb-0.5"><i class="fa-solid fa-screwdriver-wrench text-amber-500"></i> แผนแก้ไข (By 27E)</span>
+                            <span id="info-fixdate" class="font-bold text-white">-</span>
+                        </div>
+                        <div class="bg-slate-900/50 p-2 rounded-xl border border-slate-750">
+                            <span class="text-slate-500 block mb-0.5"><i class="fa-solid fa-clock text-indigo-400"></i> กำหนดนัดลูกค้า</span>
+                            <span id="info-inspectdate" class="font-bold text-white">-</span>
+                        </div>
+                        <div class="bg-slate-900/50 p-2 rounded-xl border border-slate-750">
+                            <span class="text-slate-500 block mb-0.5"><i class="fa-solid fa-user text-purple-400"></i> รูปแบบการตรวจ</span>
+                            <span id="info-inspecttype" class="font-bold text-slate-300">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                    
+                    <div class="md:col-span-7 bg-slate-800/90 border border-slate-700 rounded-2xl p-4 flex flex-col gap-3 min-h-[580px]">
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
+                                <span><i class="fa-solid fa-list-check text-cyan-400 mr-1"></i> รายการเช็คลิสต์ตรวจงาน</span>
+                                <span class="text-[10px] text-slate-500 font-mono">ถ่วงน้ำหนักรวม 100%</span>
+                            </h4>
+                            <div class="space-y-1.5 max-h-[310px] overflow-y-auto pr-1 custom-scrollbar border-b border-slate-700/40 pb-3" id="checklist-box">
+                                <p class="text-slate-500 italic text-center py-12">กรุณาเลือกยูนิตด้านซ้าย</p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col gap-1.5 mt-1">
+                            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                                <i class="fa-solid fa-comment-dots text-amber-400"></i> หมายเหตุบันทึกเพิ่มเติม (Remark)
+                            </h4>
+                            <textarea id="room-remark-input" oninput="updateRoomRemark(this.value)" rows="3"
+                                placeholder="" 
+                                class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-amber-500 custom-scrollbar resize-none"></textarea>
+                        </div>
+
+                        <div class="flex flex-col gap-2 pt-2 border-t border-slate-700/60 mt-auto">
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="resetRoomDefects()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11px] font-medium py-2 rounded-xl transition">รีเซ็ตห้อง (0%)</button>
+                                <button onclick="deleteActiveRoom()" class="bg-red-600/10 hover:bg-red-600/30 border border-red-500/20 text-red-400 text-[11px] font-medium py-2 rounded-xl transition"><i class="fa-solid fa-trash-can mr-1"></i>ลบห้องนี้</button>
+                            </div>
+                            <button onclick="saveToDevice()" class="w-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold py-2.5 rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20">
+                                <i class="fa-solid fa-floppy-disk"></i> บันทึกข้อมูลโครงการทั้งหมด (Save)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-5 bg-slate-800/90 border border-slate-700 rounded-2xl p-4 flex flex-col gap-3 min-h-[580px]">
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
+                                <span><i class="fa-solid fa-vector-square text-cyan-400"></i> แปลนห้องพัก (Floor Plan)</span>
+                                <span id="pin-mode-badge" class="hidden text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded animate-pulse"><i class="fa-solid fa-location-dot mr-1"></i>โหมดปักหมุด</span>
+                            </h4>
+
+                            <!-- Floor Plan Canvas -->
+                            <div id="floor-plan-wrap" class="bg-slate-950 rounded-xl border border-slate-900 p-2 flex items-center justify-center min-h-[300px] overflow-hidden relative">
+                                <img id="floor-plan-img" src="" alt="Floor Plan" class="max-w-full max-h-[280px] object-contain rounded hidden select-none pointer-events-none">
+                                <div id="pin-overlay" class="absolute inset-0 hidden cursor-crosshair" onclick="handlePlanClick(event)"></div>
+                                <div id="image-placeholder" class="text-center p-4">
+                                    <i class="fa-solid fa-image text-4xl text-slate-700 mb-2"></i>
+                                    <p class="text-xs text-slate-500">เลือกยูนิตเพื่อดูรูปแปลน</p>
+                                </div>
+                            </div>
+
+                            <!-- Toolbar -->
+                            <div class="flex gap-2 mt-2">
+                                <label for="plan-upload-input" class="flex-1 cursor-pointer flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 border border-slate-600 text-slate-200 text-[11px] font-medium py-2 rounded-xl transition">
+                                    <i class="fa-solid fa-upload text-cyan-400"></i> อัปโหลดรูปแปลน
+                                </label>
+                                <button id="pin-toggle-btn" onclick="togglePinMode()" class="hidden px-3 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-400 text-[11px] font-medium py-2 rounded-xl transition" title="เปิด/ปิดโหมดปักหมุด">
+                                    <i class="fa-solid fa-location-dot"></i>
+                                </button>
+                                <button id="remove-img-btn" onclick="removeRoomImage()" class="hidden px-3 bg-red-600/10 hover:bg-red-600/30 border border-red-500/20 text-red-400 text-[11px] font-medium py-2 rounded-xl transition" title="ลบรูปแปลน">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                                <input type="file" id="plan-upload-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                            </div>
+                        </div>
+
+                        <!-- Pin list -->
+                        <div class="flex flex-col gap-1.5 flex-1">
+                            <div class="flex items-center justify-between">
+                                <h5 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                                    <i class="fa-solid fa-location-dot text-red-400"></i> รายการหมุดข้อบกพร่อง
+                                    <span id="pin-count-badge" class="bg-slate-700 text-slate-300 px-1.5 py-0.5 rounded-full text-[9px] font-bold ml-1">0</span>
+                                </h5>
+                                <button onclick="clearAllPins()" class="text-[10px] text-slate-500 hover:text-red-400 transition"><i class="fa-solid fa-xmark mr-0.5"></i>ล้างทั้งหมด</button>
+                            </div>
+                            <div id="pin-list" class="space-y-1.5 max-h-[140px] overflow-y-auto pr-1 custom-scrollbar">
+                                <p class="text-[11px] text-slate-600 italic text-center py-3">ยังไม่มีหมุด — เปิดโหมดปักหมุดแล้วคลิกบนแปลน</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-900 text-center text-xs">
+                            <span class="text-slate-500 block text-[9px] font-bold">REFERENCE CODE</span>
+                            <span id="plan-code-text" class="text-xs font-bold text-cyan-400 font-mono tracking-wide">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Modal: เพิ่มหมุด -->
+                    <div id="pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4" style="display:none">
+                        <div class="bg-slate-800 border border-slate-600 rounded-2xl p-5 w-full max-w-sm flex flex-col gap-3 shadow-2xl">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-sm font-bold text-white flex items-center gap-2"><i class="fa-solid fa-location-dot text-red-400"></i> เพิ่มรายละเอียดหมุด</h3>
+                                <button onclick="closePinModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+                            </div>
+                            <input type="text" id="pin-note-input" placeholder="คำอธิบาย เช่น รอยแตกผนัง, กระเบื้องหลุด" maxlength="80"
+                                class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-amber-500">
+                            <label for="pin-photo-input" class="cursor-pointer flex items-center gap-2 bg-slate-700 hover:bg-slate-600 border border-slate-600 text-slate-200 text-xs font-medium py-2 px-3 rounded-xl transition">
+                                <i class="fa-solid fa-camera text-cyan-400"></i> แนบรูปถ่ายข้อบกพร่อง (ถ้ามี)
+                            </label>
+                            <input type="file" id="pin-photo-input" accept="image/*" class="hidden" onchange="previewPinPhoto(event)">
+                            <div id="pin-photo-preview" class="hidden">
+                                <img id="pin-photo-img" src="" class="w-full max-h-36 object-contain rounded-xl border border-slate-700">
+                            </div>
+                            <div class="flex gap-2 pt-1">
+                                <button onclick="closePinModal()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium py-2 rounded-xl transition">ยกเลิก</button>
+                                <button onclick="confirmAddPin()" class="flex-1 bg-red-500 hover:bg-red-400 text-white text-xs font-semibold py-2 rounded-xl transition"><i class="fa-solid fa-location-dot mr-1"></i>ปักหมุด</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modal: ดูรูปหมุด -->
+                    <div id="pin-view-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" style="display:none">
+                        <div class="bg-slate-800 border border-slate-600 rounded-2xl p-5 w-full max-w-sm flex flex-col gap-3 shadow-2xl">
+                            <div class="flex items-center justify-between">
+                                <h3 id="pin-view-title" class="text-sm font-bold text-white flex items-center gap-2"><i class="fa-solid fa-location-dot text-red-400"></i> รายละเอียดหมุด</h3>
+                                <button onclick="closePinViewModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+                            </div>
+                            <img id="pin-view-photo" src="" class="w-full max-h-60 object-contain rounded-xl border border-slate-700 hidden">
+                            <p id="pin-view-no-photo" class="text-xs text-slate-500 italic text-center py-2">ไม่มีรูปแนบ</p>
+                            <p id="pin-view-note" class="text-xs text-slate-300 bg-slate-900/50 rounded-lg px-3 py-2"></p>
+                            <button id="pin-view-delete" class="w-full bg-red-600/10 hover:bg-red-600/30 border border-red-500/20 text-red-400 text-xs font-medium py-2 rounded-xl transition"><i class="fa-solid fa-trash-can mr-1"></i>ลบหมุดนี้</button>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+            
+        // 1. ตาราง Template รายการตรวจค่าน้ำหนัก % รวมได้ 100%
+        const defectTemplate = [
+            { category: "1. งานโครงสร้างเบื้องต้น (รวม 13%)", item: "ติดตั้งวงกบเหล็ก", weight: 4, checked: false },
+            { category: "1. งานโครงสร้างเบื้องต้น (รวม 13%)", item: "ติดตั้งวงกบไม้", weight: 4, checked: false },
+            { category: "1. งานโครงสร้างเบื้องต้น (รวม 13%)", item: "ติดตั้งประตู-หน้าต่างอลูมิเนียม, Balustade", weight: 5, checked: false },
+
+            { category: "2. งานฝ้าเพดาน ผนัง และกระเบื้อง (รวม 17%)", item: "ปิดแผ่นฝ้าเพดานในห้องพัก", weight: 4, checked: false },
+            { category: "2. งานฝ้าเพดาน ผนัง และกระเบื้อง (รวม 17%)", item: "ปูกระเบื้องพื้นห้องน้ำ + พื้นครัว", weight: 5, checked: false },
+            { category: "2. งานฝ้าเพดาน ผนัง และกระเบื้อง (รวม 17%)", item: "ปิดแผ่นฝ้ายิปซั่มโถงทางเดิน", weight: 4, checked: false },
+            { category: "2. งานฝ้าเพดาน ผนัง และกระเบื้อง (รวม 17%)", item: "กรุผนังและฝ้าไม้", weight: 4, checked: false },
+
+            { category: "3. งานประตู หน้าต่าง และบัวรอบห้อง (รวม 22%)", item: "ติดตั้งบานประตูช่องชาร์ป", weight: 4, checked: false },
+            { category: "3. งานประตู หน้าต่าง และบัวรอบห้อง (รวม 22%)", item: "ติดตั้งบานประตูไม้และอุปกรณ์", weight: 4, checked: false },
+            { category: "3. งานประตู หน้าต่าง และบัวรอบห้อง (รวม 22%)", item: "ติดตั้ง ประตูเหล็ก", weight: 4, checked: false },
+            { category: "3. งานประตู หน้าต่าง และบัวรอบห้อง (รวม 22%)", item: "ปูพื้นไม้", weight: 4, checked: false },
+            { category: "3. งานประตู หน้าต่าง และบัวรอบห้อง (รวม 22%)", item: "ติดตั้งบัวรอบห้อง", weight: 3, checked: false },
+            { category: "3. งานประตู หน้าต่าง และบัวรอบห้อง (รวม 22%)", item: "ปูหินธรณีประตู", weight: 3, checked: false },
+
+            { category: "4. งานระบบปรับอากาศ และไฟฟ้า (รวม 18%)", item: "ติดตั้งอุปกรณ์ไฟฟ้า ปลั๊ก สวิทซ์ ดวงโคม", weight: 5, checked: false },
+            { category: "4. งานระบบปรับอากาศ และไฟฟ้า (รวม 18%)", item: "ติดตั้ง CDU", weight: 5, checked: false },
+            { category: "4. งานระบบปรับอากาศ และไฟฟ้า (รวม 18%)", item: "ติดตั้ง กริลแอร์", weight: 4, checked: false },
+            { category: "4. งานระบบปรับอากาศ และไฟฟ้า (รวม 18%)", item: "ติดตั้ง แผงบังแอร์", weight: 4, checked: false },
+
+            { category: "5. งานตกแต่งและเฟอร์นิเจอร์ (รวม 30%)", item: "ติดตั้งเคาน์เตอร์ห้องน้ำ", weight: 5, checked: false },
+            { category: "5. งานตกแต่งและเฟอร์นิเจอร์ (รวม 30%)", item: "ติดตั้งชุดครัว (บนพื้นกระเบื้อง)", weight: 5, checked: false },
+            { category: "5. งานตกแต่งและเฟอร์นิเจอร์ (รวม 30%)", item: "ติดตั้งสุขภัณฑ์ในห้องน้ำ + Shower Screen", weight: 5, checked: false },
+            { category: "5. งานตกแต่งและเฟอร์นิเจอร์ (รวม 30%)", item: "ติดตั้งตู้ (บนพื้นไม้)", weight: 5, checked: false },
+            { category: "5. งานตกแต่งและเฟอร์นิเจอร์ (รวม 30%)", item: "ติดตั้ง Alu บนพื้นไม้", weight: 5, checked: false },
+            { category: "5. งานตกแต่งและเฟอร์นิเจอร์ (รวม 30%)", item: "ติดตั้ง DIGITAL DOOR LOCK", weight: 5, checked: false }
+        ];
+        // 2. ฐานข้อมูลโครงการ 43 ยูนิตหลัก
+        const initialRommConventData = 
+        {
+            "17-05": { house: "50/115", type: "C7A", floorGroup: "ชั้น 17-18", status: "CM0", fixDate: "20 May 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507259049786347540/C7A.jpg?ex=6a113fe0&is=6a0fee60&hm=888c918b1ce51b1ed9259100b4457b86a079b229e2d698ab7f94b1e66047d042&=&format=webp&width=1240&height=876", remark: "" },
+            "19-07": { house: "50/131", type: "DU2", floorGroup: "ชั้น 19-20", status: "CM0", fixDate: "24 May 2026", inspectDate: "27 May 2026 (10.00)", inspectType: "จ้างตรวจ", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260378759823471/DU2.jpg?ex=6a11411d&is=6a0fef9d&hm=077787285d7143e6d45f943e70eeacb5a7ce0458a99df2a856bf4d3d6d627d66&=&format=webp&width=1133&height=800", remark: "" },
+            "20-05": { house: "50/137", type: "C5", floorGroup: "ชั้น 19-20", status: "CM0", fixDate: "21 May 2026", inspectDate: "30 May 2026 (13.00)", inspectType: "ตรวจเอง", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260184530124810/C5.jpg?ex=6a1140ef&is=6a0fef6f&hm=2ab2c95d563c33398020893829b4eeba7d0fe89b65420a09fbe91c97571ee2fb&=&format=webp&width=1133&height=800", remark: "" },
+            "22-06": { house: "50/149", type: "C4", floorGroup: "ชั้น 21-22", status: "CM0", fixDate: "21 May 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260190339108864/C4.jpg?ex=6a1140f0&is=6a0fef70&hm=8b63f49e16b662d4a38e14513975cf1b75ce5d46c5e2537cb9c149967106455d&=&format=webp&width=1133&height=800", remark: "" },
+            "22A-0102": { house: "50/150", type: "JPH", floorGroup: "ชั้น 21-22", status: "CM0", fixDate: "23 May 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260371357139106/JPH.jpg?ex=6a11411c&is=6a0fef9c&hm=f8cba69f998423446c2aecb9b90749a7a6235ccbdeb1a09877eed2d808f25bf8&=&format=webp&width=1133&height=800", remark: "" },
+            "24-03": { house: "50/156", type: "B1", floorGroup: "ชั้น 24-25", status: "CM0", fixDate: "22 May 2026", inspectDate: "29 May 2026 (13.00)", inspectType: "ตรวจเอง", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260186954432583/B1.jpg?ex=6a1140f0&is=6a0fef70&hm=94c086f773826049b57235a20ee9a8451d2760b980819c1c4a2881c773161595&=&format=webp&width=1133&height=800", remark: "" },
+            "24-04": { house: "50/157", type: "C11A", floorGroup: "ชั้น 24-25", status: "CM0", fixDate: "23 May 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260336896475136/C11A.jpg?ex=6a114113&is=6a0fef93&hm=995857e4e1554eff094329a9e81a9cf37b3f67654a66c73c4cc39c2690de0ad7&=&format=webp&width=1133&height=800", remark: "" },
+            "27-04": { house: "50/172", type: "C11A", floorGroup: "ชั้น 26-28", status: "CM0", fixDate: "24 May 2026", inspectDate: "27 May 2026 (13.00)", inspectType: "จ้างตรวจ", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260336896475136/C11A.jpg?ex=6a114113&is=6a0fef93&hm=995857e4e1554eff094329a9e81a9cf37b3f67654a66c73c4cc39c2690de0ad7&=&format=webp&width=1133&height=800", remark: "" },
+            "19-02": { house: "50/126", type: "C6", floorGroup: "ชั้น 19-20", status: "CM0", fixDate: "31 May 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260290541027338/C6.jpg?ex=6a114108&is=6a0fef88&hm=b93c4352d58e389bea09f0aae428495a754fe5aa16c1a39a42d9dc61da5465e8&=&format=webp&width=1133&height=800", remark: "" },
+            "19-06": { house: "50/130", type: "DU1", floorGroup: "ชั้น 19-20", status: "CM0", fixDate: "27 May 2026", inspectDate: "29 May 2026", inspectType: "ตรวจเอง", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260377505861632/DU1.jpg?ex=6a11411d&is=6a0fef9d&hm=a3b839f8e6249d733478e6fca8a03280e769faffa606139aacb77ecaf62b9903&=&format=webp&width=1133&height=800", remark: "" },
+            "20-03": { house: "50/135", type: "B1", floorGroup: "ชั้น 19-20", status: "CM0", fixDate: "27 May 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260186954432583/B1.jpg?ex=6a1140f0&is=6a0fef70&hm=94c086f773826049b57235a20ee9a8451d2760b980819c1c4a2881c773161595&=&format=webp&width=1133&height=800", remark: "" },
+            "21-04": { house: "50/141", type: "C11A", floorGroup: "ชั้น 21-22", status: "CM0", fixDate: "28 May 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260336896475136/C11A.jpg?ex=6a114113&is=6a0fef93&hm=995857e4e1554eff094329a9e81a9cf37b3f67654a66c73c4cc39c2690de0ad7&=&format=webp&width=1133&height=800", remark: "" },
+            "21-06": { house: "50/143", type: "C3", floorGroup: "ชั้น 21-22", status: "CM0", fixDate: "29 May 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260189261303929/C3.jpg?ex=6a1140f0&is=6a0fef70&hm=0b3db8cb725e526eedbed01361d8271c3fb8c3615ce9fc3fa87486ab785774aa&=&format=webp&width=1133&height=800", remark: "" },
+            "22-04": { house: "50/147", type: "C11A", floorGroup: "ชั้น 21-22", status: "CM0", fixDate: "31 May 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260336896475136/C11A.jpg?ex=6a114113&is=6a0fef93&hm=995857e4e1554eff094329a9e81a9cf37b3f67654a66c73c4cc39c2690de0ad7&=&format=webp&width=1133&height=800", remark: "" },
+            "22A-06": { house: "50/154", type: "C4", floorGroup: "ชั้น 21-22", status: "CM0", fixDate: "25 May 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260190339108864/C4.jpg?ex=6a1140f0&is=6a0fef70&hm=8b63f49e16b662d4a38e14513975cf1b75ce5d46c5e2537cb9c149967106455d&=&format=webp&width=1133&height=800", remark: "" },
+            "24-0102": { house: "50/155", type: "JPH", floorGroup: "ชั้น 24-25", status: "CM0", fixDate: "31 May 2026", inspectDate: "02 June 2026 (11.00)", inspectType: "จ้างตรวจ", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260371357139106/JPH.jpg?ex=6a11411c&is=6a0fef9c&hm=f8cba69f998423446c2aecb9b90749a7a6235ccbdeb1a09877eed2d808f25bf8&=&format=webp&width=1133&height=800", remark: "" },
+            "24-06": { house: "50/159", type: "C4", floorGroup: "ชั้น 24-25", status: "CM0", fixDate: "28 May 2026", inspectDate: "31 May 2026 (9.00)", inspectType: "จ้างตรวจ", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260190339108864/C4.jpg?ex=6a1140f0&is=6a0fef70&hm=8b63f49e16b662d4a38e14513975cf1b75ce5d46c5e2537cb9c149967106455d&=&format=webp&width=1133&height=800", remark: "" },
+            "25-0102": { house: "50/160", type: "JPH", floorGroup: "ชั้น 24-25", status: "CM0", fixDate: "25 May 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260371357139106/JPH.jpg?ex=6a11411c&is=6a0fef9c&hm=f8cba69f998423446c2aecb9b90749a7a6235ccbdeb1a09877eed2d808f25bf8&=&format=webp&width=1133&height=800", remark: "" },
+            "26-03": { house: "50/166", type: "B1", floorGroup: "ชั้น 26-28", status: "CM0", fixDate: "25 May 2026", inspectDate: "02 June 2026 (9.30)", inspectType: "จ้างตรวจ", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260186954432583/B1.jpg?ex=6a1140f0&is=6a0fef70&hm=94c086f773826049b57235a20ee9a8451d2760b980819c1c4a2881c773161595&=&format=webp&width=1133&height=800", remark: "" },
+            "26-05": { house: "50/168", type: "C9", floorGroup: "ชั้น 26-28", status: "CM0", fixDate: "27 May 2026", inspectDate: "07 June 2026 (9.30)", inspectType: "จ้างตรวจ", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260288284622949/C9.jpg?ex=6a114108&is=6a0fef88&hm=74d97b3047c761ed113cdd94fb7d2027563b0b319d18f55f1f9734a73319cbd6&=&format=webp&width=1133&height=800", remark: "" },
+            "27-0102": { house: "50/170", type: "JPH", floorGroup: "ชั้น 26-28", status: "CM0", fixDate: "29 May 2026", inspectDate: "30 May 2026 (10.00)", inspectType: "จ้างตรวจ", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260371357139106/JPH.jpg?ex=6a11411c&is=6a0fef9c&hm=f8cba69f998423446c2aecb9b90749a7a6235ccbdeb1a09877eed2d808f25bf8&=&format=webp&width=1133&height=800", remark: "" },
+            "27-03": { house: "50/171", type: "B1", floorGroup: "ชั้น 26-28", status: "CM0", fixDate: "29 May 2026", inspectDate: "มีนัดตรวจ", inspectType: "จ้างตรวจ", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260186954432583/B1.jpg?ex=6a1140f0&is=6a0fef70&hm=94c086f773826049b57235a20ee9a8451d2760b980819c1c4a2881c773161595&=&format=webp&width=1133&height=800", remark: "" },
+            "18-06": { house: "50/123", type: "C10", floorGroup: "ชั้น 17-18", status: "CM0", fixDate: "03 June 2026", inspectDate: "06 June 2026 (14.00)", inspectType: "จ้างตรวจ", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260339287363674/C10.jpg?ex=6a114114&is=6a0fef94&hm=90a38ef18e1a2199a99f6a39fa82716636fa5831ca919a50d4e1938f30062a77&=&format=webp&width=1133&height=800", remark: "" },
+            "19-03": { house: "50/127", type: "B1", floorGroup: "ชั้น 19-20", status: "CM0", fixDate: "06 June 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260186954432583/B1.jpg?ex=6a1140f0&is=6a0fef70&hm=94c086f773826049b57235a20ee9a8451d2760b980819c1c4a2881c773161595&=&format=webp&width=1133&height=800", remark: "" },
+            "19-04": { house: "50/128", type: "C11", floorGroup: "ชั้น 19-20", status: "CM0", fixDate: "07 June 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260340306710590/C11.jpg?ex=6a114114&is=6a0fef94&hm=4f96199c857239073b2ac32219aa22f80bd67977ec43349af0f551c571fc0883&=&format=webp&width=1133&height=800", remark: "" },
+            "22A-05": { house: "50/153", type: "D1A", floorGroup: "ชั้น 21-22", status: "CM0", fixDate: "02 June 2026", inspectDate: "04 June 2026 (11.00)", inspectType: "ตรวจเอง", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260374863314964/D1A.jpg?ex=6a11411c&is=6a0fef9c&hm=a6f719970ea948cdac2035cc8da5952c8e1423cceec8a626747bafc08e9a4f7b&=&format=webp&width=1133&height=800", remark: "" },
+            "25-03": { house: "50/161", type: "B1", floorGroup: "ชั้น 24-25", status: "CM0", fixDate: "05 June 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260186954432583/B1.jpg?ex=6a1140f0&is=6a0fef70&hm=94c086f773826049b57235a20ee9a8451d2760b980819c1c4a2881c773161595&=&format=webp&width=1133&height=800", remark: "" },
+            "25-06": { house: "50/164", type: "C4", floorGroup: "ชั้น 24-25", status: "CM0", fixDate: "06 June 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260190339108864/C4.jpg?ex=6a1140f0&is=6a0fef70&hm=8b63f49e16b662d4a38e14513975cf1b75ce5d46c5e2537cb9c149967106455d&=&format=webp&width=1133&height=800", remark: "" },
+            "26-06": { house: "50/169", type: "C4", floorGroup: "ชั้น 26-28", status: "CM0", fixDate: "07 June 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260190339108864/C4.jpg?ex=6a1140f0&is=6a0fef70&hm=8b63f49e16b662d4a38e14513975cf1b75ce5d46c5e2537cb9c149967106455d&=&format=webp&width=1133&height=800", remark: "" },
+            "18-05": { house: "50/122", type: "C7", floorGroup: "ชั้น 17-18", status: "CM0", fixDate: "08 June 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507268604327100526/C7.jpg?ex=6a1148c6&is=6a0ff746&hm=b1398d7aa2b1b406703610b4fd5bd21ae5caf596fe93585595503b0b52294c24&=&format=webp&width=1240&height=876", remark: "" },
+            "19-05": { house: "50/129", type: "C5A", floorGroup: "ชั้น 19-20", status: "CM0", fixDate: "09 June 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260185864048771/C5A.jpg?ex=6a1140ef&is=6a0fef6f&hm=0dc7d70d02539e557d5b4ea41bd8c0704fbb7314b1ac410b21c8b1c9580f7665&=&format=webp&width=1133&height=800", remark: "" },
+            "20-01": { house: "50/133", type: "C1", floorGroup: "ชั้น 19-20", status: "CM0", fixDate: "10 June 2026", inspectDate: "06 June 2026 (11.00)", inspectType: "จ้างตรวจ", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260188158070814/C1.jpg?ex=6a1140f0&is=6a0fef70&hm=85698ab27cbe6d9830a7b16364bafaea78714c2e2ddec72a20fca5e02bfb1fec&=&format=webp&width=1133&height=800", remark: "" },
+            "21-05": { house: "50/142", type: "D2A", floorGroup: "ชั้น 21-22", status: "CM0", fixDate: "11 June 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260376365142086/D2A.jpg?ex=6a11411d&is=6a0fef9d&hm=0171ca619bf561f7db1f3aeac2a6e88979bdecac571c23665032a21efedff84a&=&format=webp&width=1133&height=800", remark: "" },
+            "22A-04": { house: "50/152", type: "C11A", floorGroup: "ชั้น 21-22", status: "CM0", fixDate: "13 June 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://cdn.discordapp.com/attachments/870677689579753572/1507269001946988625/C11A.jpg?ex=6a114925&is=6a0ff7a5&hm=14b2d30a992aec5800c2dfe84329d3b5b27ea078430353d929fbc8657bcdfe29&", remark: "" },
+            "25-04": { house: "50/162", type: "C11A", floorGroup: "ชั้น 24-25", status: "CM0", fixDate: "08 June 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://cdn.discordapp.com/attachments/870677689579753572/1507269001946988625/C11A.jpg?ex=6a114925&is=6a0ff7a5&hm=14b2d30a992aec5800c2dfe84329d3b5b27ea078430353d929fbc8657bcdfe29&", remark: "" },
+            "26-0102": { house: "50/165", type: "JPH", floorGroup: "ชั้น 26-28", status: "CM0", fixDate: "14 June 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260371357139106/JPH.jpg?ex=6a11411c&is=6a0fef9c&hm=f8cba69f998423446c2aecb9b90749a7a6235ccbdeb1a09877eed2d808f25bf8&=&format=webp&width=1133&height=800", remark: "" },
+            "26-04": { house: "50/167", type: "C11A", floorGroup: "ชั้น 26-28", status: "CM0", fixDate: "08 June 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://cdn.discordapp.com/attachments/870677689579753572/1507269001946988625/C11A.jpg?ex=6a114925&is=6a0ff7a5&hm=14b2d30a992aec5800c2dfe84329d3b5b27ea078430353d929fbc8657bcdfe29&", remark: "" },
+            "22-05": { house: "50/148", type: "D2", floorGroup: "ชั้น 21-22", status: "CM0", fixDate: "17 June 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507269548917653565/D2.jpg?ex=6a1149a8&is=6a0ff828&hm=617992273b2d5886daa916c22dcbe35498a1a26e1abbded655475b50afd9484e&=&format=webp&width=1240&height=876", remark: "" },
+            "24-05": { house: "50/158", type: "D1", floorGroup: "ชั้น 24-25", status: "CM0", fixDate: "18 June 2026", inspectDate: "19 June 2026", inspectType: "จ้างตรวจ", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260338171809832/D1.jpg?ex=6a114114&is=6a0fef94&hm=2a0297cac6346b5ae31c563d45b9668a635f578b908d3991691591b22cea7097&=&format=webp&width=1133&height=800", remark: "" },
+            "25-05": { house: "50/163", type: "C9A", floorGroup: "ชั้น 24-25", status: "CM0", fixDate: "18 June 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260289500975265/C9A.jpg?ex=6a114108&is=6a0fef88&hm=fa1e33e4777fc7170ee3d94ccf30365441de2f04762216f9a201ed57a653ebeb&=&format=webp&width=1133&height=800", remark: "" },
+            "27-05": { house: "50/173", type: "C9", floorGroup: "ชั้น 26-28", status: "CM0", fixDate: "21 June 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260288284622949/C9.jpg?ex=6a114108&is=6a0fef88&hm=74d97b3047c761ed113cdd94fb7d2027563b0b319d18f55f1f9734a73319cbd6&=&format=webp&width=1133&height=800", remark: "" },
+            "28-01": { house: "50/175", type: "PH1", floorGroup: "ชั้น 26-28", status: "CM0", fixDate: "28 June 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260372518703175/PH1.jpg?ex=6a11411c&is=6a0fef9c&hm=08d1cc1692d99f55ca8fbc471fef8575a54eca9f6dc4014502ca138b0be06ce6&=&format=webp&width=1133&height=800", remark: "" },
+            "28-02": { house: "50/176", type: "PH2", floorGroup: "ชั้น 26-28", status: "CM0", fixDate: "28 June 2026", inspectDate: "-", inspectType: "-", progress: 0, imgUrl: "https://media.discordapp.net/attachments/870677689579753572/1507260373735309453/PH2.jpg?ex=6a11411c&is=6a0fef9c&hm=9be8ea2de4d09e564c858beb9429ebefc4fe27802fa54e96e1e1ba1a6d7968ba&=&format=webp&width=1133&height=800", remark: "" }
+            
+        };
+        
+
+        Object.keys(initialRommConventData).forEach(key => {
+            initialRommConventData[key].tasks = JSON.parse(JSON.stringify(defectTemplate));
+        });
+
+        let projectData = JSON.parse(localStorage.getItem('romm_convent_remark_v5')) || initialRommConventData;
+        let activeRoomKey = Object.keys(projectData)[0] || "";
+
+        // 3. ฟังก์ชันควบคุมแถบรายชื่อห้อง (ปรับเงื่อนไขแยกชั้นรายเดี่ยว)
+        function filterRooms() {
+            const searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
+            const floorSelect = document.getElementById('floor-filter').value; // ดึงค่าชั้นเดี่ยวๆ เช่น "17", "22A"
+            const inspectDateSelect = document.getElementById('inspect-date-filter').value;
+            const container = document.getElementById('room-grid-container');
+            container.innerHTML = '';
+
+            let hasResults = false;
+
+            Object.keys(projectData).forEach(key => {
+                const room = projectData[key];
+                
+                // ค้นหาข้อความ
+                const matchesSearch = key.toLowerCase().includes(searchQuery) || 
+                                      room.house.toLowerCase().includes(searchQuery) || 
+                                      room.type.toLowerCase().includes(searchQuery) ||
+                                      room.status.toLowerCase().includes(searchQuery);
+                                      
+                // 🟢 กรองตามชั้นเดี่ยว (ตรวจสอบตัวอักษรนำหน้าของ Key เลขห้อง เช่น "17-05" จะดึงค่า "17")
+                const roomFloor = key.split('-')[0]; // ตัดคำเอาข้อความหน้าเครื่องหมายขีดกลาง
+                const matchesFloor = (floorSelect === "ALL") || (roomFloor === floorSelect);
+
+                // กรองตามวันนัดหมายลูกค้า
+                let matchesInspectDate = false;
+                const inspectStr = room.inspectDate ? room.inspectDate.trim() : "-";
+
+                if (inspectDateSelect === "ALL") {
+                    matchesInspectDate = true;
+                } else if (inspectDateSelect === "HAS_DATE") {
+                    matchesInspectDate = (inspectStr !== "-");
+                } else if (inspectDateSelect === "NO_DATE") {
+                    matchesInspectDate = (inspectStr === "-");
+                } else if (inspectDateSelect === "MAY_2026") {
+                    matchesInspectDate = inspectStr.toLowerCase().includes("may 2026") || inspectStr.includes("มีนัดตรวจ");
+                } else if (inspectDateSelect === "JUNE_2026") {
+                    matchesInspectDate = inspectStr.toLowerCase().includes("june 2026");
+                }
+
+                // แสดงผลลัพธ์
+                if (matchesSearch && matchesFloor && matchesInspectDate) {
+                    hasResults = true;
+                    
+                    let borderTheme = "border-slate-700 bg-slate-800/30 text-slate-400";
+                    if (room.progress === 100) borderTheme = "border-emerald-500/60 bg-emerald-950/20 text-emerald-400";
+                    else if (room.progress > 0) borderTheme = "border-amber-500/60 bg-amber-950/10 text-amber-400";
+
+                    const isSelected = (key === activeRoomKey) ? 'ring-2 ring-blue-500 ring-offset-2 ring-offset-slate-900 scale-[1.01]' : '';
+                    const remarkDot = (room.remark && room.remark.trim() !== "") ? '<i class="fa-solid fa-comment-dots text-amber-400 ml-1.5 text-[11px]" title="มีหมายเหตุบันทึก"></i>' : '';
+
+                    const card = document.createElement('div');
+                    card.className = `room-card border rounded-xl p-3 cursor-pointer flex flex-col justify-between h-28 ${borderTheme} ${isSelected}`;
+                    card.onclick = () => loadChecklist(key);
+
+                    card.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-500 block">ชั้นที่ ${roomFloor} (${room.floorGroup})</span>
+                                <span class="text-white font-bold text-base flex items-center">ห้อง ${key} ${remarkDot}</span>
+                            </div>
+                            <span class="text-[10px] px-2 py-0.5 rounded font-mono bg-slate-900 border border-slate-700 text-slate-300 font-semibold">${room.type}</span>
+                        </div>
+                        <div class="flex justify-between items-end mt-1">
+                            <div class="flex flex-col gap-0.5">
+                                <span class="text-xs text-slate-300"><i class="fa-solid fa-house text-[10px] text-slate-500"></i> ${room.house}</span>
+                                <span class="text-[10px] text-cyan-400 bg-cyan-950/40 border border-cyan-800/40 px-1.5 rounded inline-block w-max font-bold">${room.status}</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-[9px] text-slate-500 block">คืบหน้า</span>
+                                <span class="text-sm font-black text-white">${room.progress}%</span>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                }
+            });
+
+            if (!hasResults) {
+                container.innerHTML = `<p class="text-slate-500 italic text-center py-8">ไม่พบยูนิตห้องที่ตรงกับเงื่อนไข</p>`;
+            }
+            calculateOverallTotal();
+        }
+
+        // 4. ฟังก์ชันโหลดเช็คลิสต์และข้อมูลรายห้อง
+        function loadChecklist(roomKey) {
+            if (!roomKey || !projectData[roomKey]) return;
+
+            activeRoomKey = roomKey;
+            const room = projectData[roomKey];
+            const roomFloor = roomKey.split('-')[0];
+
+            document.getElementById('selected-room-title').innerText = `ห้อง ${roomKey}`;
+            document.getElementById('selected-room-type').innerText = `ยูนิต Type: ${room.type}`;
+            document.getElementById('selected-room-house').innerText = `บ้านเลขที่: ${room.house} (ชั้นที่ ${roomFloor})`;
+            document.getElementById('selected-room-percent').innerText = `${room.progress}%`;
+            document.getElementById('selected-room-progress-bar').style.width = `${room.progress}%`;
+
+            document.getElementById('info-status').innerText = room.status;
+            document.getElementById('info-fixdate').innerText = room.fixDate;
+            document.getElementById('info-inspectdate').innerText = room.inspectDate;
+            document.getElementById('info-inspecttype').innerText = room.inspectType;
+
+            document.getElementById('room-remark-input').value = room.remark || "";
+
+            const imgEl = document.getElementById('floor-plan-img');
+            const placeholderEl = document.getElementById('image-placeholder');
+            const codeTextEl = document.getElementById('plan-code-text');
+
+            if (room.imgUrl && room.imgUrl.trim() !== "") {
+                imgEl.src = room.imgUrl;
+                imgEl.classList.remove('hidden');
+                placeholderEl.classList.add('hidden');
+                document.getElementById('remove-img-btn').classList.remove('hidden');
+                document.getElementById('pin-toggle-btn').classList.remove('hidden');
+                codeTextEl.innerText = `PLAN_${room.type}_ROOM_${roomKey}`;
+            } else {
+                imgEl.classList.add('hidden');
+                placeholderEl.classList.remove('hidden');
+                document.getElementById('remove-img-btn').classList.add('hidden');
+                document.getElementById('pin-toggle-btn').classList.add('hidden');
+                codeTextEl.innerText = `รอลิงก์รูปภาพแปลนห้อง (TYPE: ${room.type})`;
+            }
+
+            // รีเซ็ต pin mode และ render หมุดของห้องนี้
+            if (pinMode) togglePinMode();
+            if (!room.pins) room.pins = [];
+            renderPins();
+
+            const checklistBox = document.getElementById('checklist-box');
+            checklistBox.innerHTML = '';
+            let currentCat = "";
+
+            room.tasks.forEach((task, index) => {
+                if (task.category !== currentCat) {
+                    currentCat = task.category;
+                    const catHeader = document.createElement('div');
+                    catHeader.className = "text-[11px] font-bold text-cyan-400 bg-slate-900/80 px-2.5 py-1 rounded mt-2.5 first:mt-0 border-l-2 border-cyan-500 shadow-sm";
+                    catHeader.innerText = currentCat;
+                    checklistBox.appendChild(catHeader);
+                }
+
+                const taskPct = (task.pct !== undefined) ? task.pct : (task.checked ? 100 : 0);
+                const pctColor = taskPct === 100 ? 'text-emerald-400 border-emerald-500/30 bg-emerald-950/20'
+                               : taskPct > 0   ? 'text-amber-400 border-amber-500/30 bg-amber-950/10'
+                               :                 'text-slate-500 border-slate-700/50 bg-slate-900/30';
+
+                const row = document.createElement('div');
+                row.className = `flex items-center justify-between p-2.5 rounded-xl border transition ${pctColor}`;
+                row.innerHTML = `
+                    <span class="text-xs text-slate-200 flex-1 mr-3 leading-snug">${task.item}</span>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-slate-950 border border-slate-800 text-cyan-400">×${task.weight}%</span>
+                        <select onchange="setTaskPercent(${index}, parseInt(this.value))"
+                            class="bg-slate-900 border border-slate-700 text-white text-[11px] font-bold rounded-lg px-1.5 py-1 focus:outline-none focus:border-cyan-500 cursor-pointer">
+                            ${[0,25,50,75,100].map(v => `<option value="${v}" ${taskPct === v ? 'selected' : ''}>${v}%</option>`).join('')}
+                        </select>
+                    </div>
+                `;
+                checklistBox.appendChild(row);
+            });
+        }
+
+        // 5. อัปเดตข้อมูลบันทึกหมายเหตุ
+        function updateRoomRemark(textValue) {
+            if (activeRoomKey && projectData[activeRoomKey]) {
+                projectData[activeRoomKey].remark = textValue;
+            }
+        }
+
+        // 5b. อัปโหลดรูปแปลนห้อง (แปลงเป็น Base64 เก็บใน imgUrl)
+        function handleImageUpload(event) {
+            if (!activeRoomKey || !projectData[activeRoomKey]) return;
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const base64 = e.target.result;
+                projectData[activeRoomKey].imgUrl = base64;
+
+                const imgEl = document.getElementById('floor-plan-img');
+                const placeholderEl = document.getElementById('image-placeholder');
+                const removeBtn = document.getElementById('remove-img-btn');
+                const codeTextEl = document.getElementById('plan-code-text');
+                const room = projectData[activeRoomKey];
+
+                imgEl.src = base64;
+                imgEl.classList.remove('hidden');
+                placeholderEl.classList.add('hidden');
+                removeBtn.classList.remove('hidden');
+                document.getElementById('pin-toggle-btn').classList.remove('hidden');
+                codeTextEl.innerText = `PLAN_${room.type}_ROOM_${activeRoomKey}`;
+
+                // รีเซ็ต input เพื่อให้อัปโหลดซ้ำได้
+                event.target.value = "";
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 5c. ลบรูปแปลนห้อง
+        function removeRoomImage() {
+            if (!activeRoomKey || !projectData[activeRoomKey]) return;
+            if (!confirm(`ต้องการลบรูปแปลนของห้อง ${activeRoomKey} ใช่หรือไม่?`)) return;
+
+            projectData[activeRoomKey].imgUrl = "";
+
+            const imgEl = document.getElementById('floor-plan-img');
+            const placeholderEl = document.getElementById('image-placeholder');
+            const removeBtn = document.getElementById('remove-img-btn');
+            const codeTextEl = document.getElementById('plan-code-text');
+            const room = projectData[activeRoomKey];
+
+            imgEl.src = "";
+            imgEl.classList.add('hidden');
+            placeholderEl.classList.remove('hidden');
+            removeBtn.classList.add('hidden');
+            document.getElementById('pin-toggle-btn').classList.add('hidden');
+            if (pinMode) togglePinMode();
+            codeTextEl.innerText = `รอลิงก์รูปภาพแปลนห้อง (TYPE: ${room.type})`;
+        }
+
+        // 6. ปรับเปอร์เซ็นต์แต่ละรายการ (Dropdown)
+        function setTaskPercent(index, pct) {
+            if (!activeRoomKey || !projectData[activeRoomKey]) return;
+
+            const room = projectData[activeRoomKey];
+            room.tasks[index].pct = pct;
+            room.tasks[index].checked = (pct === 100); // backward compat
+
+            // คำนวณ progress = sum(weight * pct/100) ของทุก task
+            let totalProgress = 0;
+            room.tasks.forEach(t => {
+                const taskPct = (t.pct !== undefined) ? t.pct : (t.checked ? 100 : 0);
+                totalProgress += t.weight * (taskPct / 100);
+            });
+            totalProgress = Math.min(100, Math.round(totalProgress));
+            room.progress = totalProgress;
+
+            document.getElementById('selected-room-percent').innerText = `${room.progress}%`;
+            document.getElementById('selected-room-progress-bar').style.width = `${room.progress}%`;
+
+            // อัปเดตสีแถว dropdown ที่เพิ่งเปลี่ยน
+            const rows = document.querySelectorAll('#checklist-box > div');
+            let taskRowIndex = 0;
+            document.querySelectorAll('#checklist-box > *').forEach(el => {
+                if (el.tagName === 'DIV' && el.querySelector('select')) {
+                    if (taskRowIndex === index) {
+                        const newColor = pct === 100 ? 'text-emerald-400 border-emerald-500/30 bg-emerald-950/20'
+                                       : pct > 0    ? 'text-amber-400 border-amber-500/30 bg-amber-950/10'
+                                       :              'text-slate-500 border-slate-700/50 bg-slate-900/30';
+                        el.className = `flex items-center justify-between p-2.5 rounded-xl border transition ${newColor}`;
+                    }
+                    taskRowIndex++;
+                }
+            });
+
+            refreshRoomCardUI(activeRoomKey);
+            calculateOverallTotal();
+        }
+
+        // 7. รีเฟรช UI การ์ดห้องพัก
+        function refreshRoomCardUI(roomKey) {
+            const room = projectData[roomKey];
+            const cards = document.querySelectorAll('#room-grid-container .room-card');
+            
+            cards.forEach(card => {
+                if (card.innerHTML.includes(`ห้อง ${roomKey}`)) {
+                    card.className = card.className.replace(/border-[a-z0-9\/-]+/g, '');
+                    card.className = card.className.replace(/bg-[a-z0-9\/-]+/g, '');
+                    card.className = card.className.replace(/text-[a-z0-9\/-]+/g, '');
+                    
+                    let borderTheme = " border-slate-700 bg-slate-800/30 text-slate-400";
+                    if (room.progress === 100) borderTheme = " border-emerald-500/60 bg-emerald-950/20 text-emerald-400";
+                    else if (room.progress > 0) borderTheme = " border-amber-500/60 bg-amber-950/10 text-amber-400";
+                    
+                    card.className += borderTheme;
+                    
+                    const percentSpan = card.querySelector('.text-right span.text-sm');
+                    if (percentSpan) percentSpan.innerText = `${room.progress}%`;
+                }
+            });
+        }
+
+        // 8. คำนวณความคืบหน้ารวมเฉลี่ยทั้งตึก
+        function calculateOverallTotal() {
+            const totalRooms = Object.keys(projectData).length;
+            if (totalRooms === 0) {
+                document.getElementById('project-total-progress').innerText = "0%";
+                return;
+            }
+
+            let sumProgress = 0;
+            Object.keys(projectData).forEach(key => {
+                sumProgress += projectData[key].progress;
+            });
+
+            const avgProgress = Math.round(sumProgress / totalRooms);
+            document.getElementById('project-total-progress').innerText = `${avgProgress}%`;
+        }
+
+        // 9. รีเซ็ตห้องปัจจุบัน
+        function resetRoomDefects() {
+            if (!activeRoomKey || !projectData[activeRoomKey]) return;
+            
+            if (confirm(`⚠️ คุณต้องการรีเซ็ตเปอร์เซ็นต์ความคืบหน้าของห้อง ${activeRoomKey} ให้กลับมาเป็น 0% ใช่หรือไม่?`)) {
+                projectData[activeRoomKey].tasks.forEach(t => { t.pct = 0; t.checked = false; });
+                projectData[activeRoomKey].progress = 0;
+                projectData[activeRoomKey].remark = ""; 
+                
+                loadChecklist(activeRoomKey);
+                filterRooms(); 
+            }
+        }
+        //เรียงห้องตามวันนัด
+        function sortRoomsByInspectDate() {
+    // ดึง keys ของห้องทั้งหมดที่มีอยู่ใน projectData
+            const roomKeys = Object.keys(projectData);
+    
+    // เรียงลำดับ keys โดยดูจากวันที่ใน inspectDate
+        roomKeys.sort((a, b) => {
+            const dateA = projectData[a].inspectDate;
+            const dateB = projectData[b].inspectDate;
+
+        // ถ้าไม่มีวันนัด (เป็น "-") ให้ไว้ล่างสุดเสมอ
+            if (dateA === "-") return 1;
+            if (dateB === "-") return -1;
+
+        // แปลงข้อความวันที่ให้เป็น object สำหรับเปรียบเทียบ
+            return new Date(dateA) - new Date(dateB);
+        });
+
+    // สร้าง object ใหม่ที่จัดเรียงลำดับแล้วตามลำดับ keys ที่ได้
+        const sortedData = {};
+            roomKeys.forEach(key => {
+            sortedData[key] = projectData[key];
+        });
+
+    // แทนที่ข้อมูลเดิมด้วยข้อมูลที่เรียงแล้ว
+    projectData = sortedData;
+    
+    // เรียกใช้งาน filterRooms เพื่อให้ UI อัปเดตรายการที่แสดงผลอยู่ตามการเรียงลำดับใหม่
+    filterRooms();
+}
+        // 10. ลบยูนิตห้องชั่วคราว
+        function deleteActiveRoom() {
+            if (!activeRoomKey || !projectData[activeRoomKey]) return;
+            
+            if (confirm(`⚠️ ยืนยันการลบ "ห้อง ${activeRoomKey}" ออกจากแผงหน้าปัด?\nเปอร์เซ็นต์รวมภาพรวมจะถูกปรับคำนวณใหม่จากจำนวนห้องที่เหลือจริงทันที`)) {
+                delete projectData[activeRoomKey];
+                
+                const remainingRooms = Object.keys(projectData);
+                const nextActiveRoom = remainingRooms.length > 0 ? remainingRooms[0] : "";
+                
+                activeRoomKey = nextActiveRoom;
+                
+                filterRooms();
+                if (activeRoomKey) {
+                    loadChecklist(activeRoomKey);
+                } else {
+                    document.getElementById('selected-room-title').innerText = "ไม่พบข้อมูลห้องพัก";
+                    document.getElementById('checklist-box').innerHTML = `<p class="text-slate-500 italic text-center py-12">กรุณาเพิ่มข้อมูลยูนิตย้อนหลัง</p>`;
+                }
+            }
+        }
+
+        // 11. บันทึกข้อมูลลงเบราว์เซอร์
+        function saveToDevice() {
+            localStorage.setItem('romm_convent_remark_v5', JSON.stringify(projectData));
+            alert(`💾 ระบบทำการบันทึกข้อมูลค่าน้ำหนักเปอร์เซ็นต์ และ Remark ของโครงการ Romm Convent เรียบร้อยแล้วครับ!`);
+        }
+
+        // ==============================
+        // ระบบหมุดบน Floor Plan
+        // ==============================
+        let pinMode = false;
+        let pendingPinPos = null; // { xPct, yPct }
+        let pendingPinPhotoBase64 = "";
+        let viewingPinIndex = null;
+
+        function togglePinMode() {
+            pinMode = !pinMode;
+            const overlay = document.getElementById('pin-overlay');
+            const badge = document.getElementById('pin-mode-badge');
+            const btn = document.getElementById('pin-toggle-btn');
+            if (pinMode) {
+                overlay.classList.remove('hidden');
+                badge.classList.remove('hidden');
+                btn.classList.add('bg-amber-500/30');
+            } else {
+                overlay.classList.add('hidden');
+                badge.classList.add('hidden');
+                btn.classList.remove('bg-amber-500/30');
+            }
+        }
+
+        function handlePlanClick(event) {
+            if (!pinMode || !activeRoomKey) return;
+            const overlay = document.getElementById('pin-overlay');
+            const rect = overlay.getBoundingClientRect();
+            const xPct = ((event.clientX - rect.left) / rect.width) * 100;
+            const yPct = ((event.clientY - rect.top) / rect.height) * 100;
+            pendingPinPos = { xPct, yPct };
+            pendingPinPhotoBase64 = "";
+            document.getElementById('pin-note-input').value = "";
+            document.getElementById('pin-photo-preview').classList.add('hidden');
+            document.getElementById('pin-photo-img').src = "";
+            document.getElementById('pin-photo-input').value = "";
+            openPinModal();
+        }
+
+        function openPinModal() {
+            document.getElementById('pin-modal').style.display = 'flex';
+        }
+        function closePinModal() {
+            document.getElementById('pin-modal').style.display = 'none';
+            pendingPinPos = null;
+            pendingPinPhotoBase64 = "";
+        }
+
+        function previewPinPhoto(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                pendingPinPhotoBase64 = e.target.result;
+                document.getElementById('pin-photo-img').src = pendingPinPhotoBase64;
+                document.getElementById('pin-photo-preview').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function confirmAddPin() {
+            if (!pendingPinPos || !activeRoomKey) return;
+            const note = document.getElementById('pin-note-input').value.trim() || "ไม่มีคำอธิบาย";
+            const room = projectData[activeRoomKey];
+            if (!room.pins) room.pins = [];
+
+            const pinIndex = room.pins.length + 1;
+            const pin = {
+                id: Date.now(),
+                xPct: pendingPinPos.xPct,
+                yPct: pendingPinPos.yPct,
+                note: note,
+                photo: pendingPinPhotoBase64
+            };
+            room.pins.push(pin);
+
+            renderPins();
+            closePinModal();
+        }
+
+        function renderPins() {
+            if (!activeRoomKey || !projectData[activeRoomKey]) return;
+            const room = projectData[activeRoomKey];
+            const pins = room.pins || [];
+            const overlay = document.getElementById('pin-overlay');
+
+            // ลบหมุดเก่าออก
+            overlay.querySelectorAll('.pin-dot').forEach(el => el.remove());
+
+            // วาดหมุดใหม่
+            pins.forEach((pin, idx) => {
+                const dot = document.createElement('div');
+                dot.className = 'pin-dot absolute flex items-center justify-center';
+                dot.style.left = `${pin.xPct}%`;
+                dot.style.top = `${pin.yPct}%`;
+                dot.style.transform = 'translate(-50%, -100%)';
+                dot.style.cursor = 'pointer';
+                dot.style.zIndex = '10';
+                dot.innerHTML = `
+                    <div style="position:relative; display:flex; flex-direction:column; align-items:center;">
+                        <div style="background:#ef4444;color:white;font-size:9px;font-weight:900;width:20px;height:20px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.5);">
+                            <span style="transform:rotate(45deg)">${idx + 1}</span>
+                        </div>
+                    </div>
+                `;
+                dot.onclick = function(e) {
+                    e.stopPropagation();
+                    openPinViewModal(idx);
+                };
+                overlay.appendChild(dot);
+            });
+
+            // อัปเดต list
+            updatePinList(pins);
+        }
+
+        function updatePinList(pins) {
+            const list = document.getElementById('pin-list');
+            const badge = document.getElementById('pin-count-badge');
+            badge.innerText = pins.length;
+            if (pins.length === 0) {
+                list.innerHTML = '<p class="text-[11px] text-slate-600 italic text-center py-3">ยังไม่มีหมุด — เปิดโหมดปักหมุดแล้วคลิกบนแปลน</p>';
+                return;
+            }
+            list.innerHTML = '';
+            pins.forEach((pin, idx) => {
+                const item = document.createElement('div');
+                item.className = 'flex items-center gap-2 bg-slate-900/60 border border-slate-700/50 rounded-xl p-2 cursor-pointer hover:bg-slate-800/60 transition';
+                item.onclick = () => openPinViewModal(idx);
+                item.innerHTML = `
+                    <div style="background:#ef4444;color:white;font-size:9px;font-weight:900;min-width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1.5px solid rgba(255,255,255,0.3);">${idx + 1}</div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-[11px] text-slate-200 truncate">${pin.note}</p>
+                    </div>
+                    ${pin.photo ? '<i class="fa-solid fa-image text-[10px] text-cyan-400"></i>' : ''}
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function openPinViewModal(idx) {
+            viewingPinIndex = idx;
+            const pin = projectData[activeRoomKey].pins[idx];
+            document.getElementById('pin-view-title').innerHTML = `<i class="fa-solid fa-location-dot text-red-400"></i> หมุด #${idx + 1}`;
+            document.getElementById('pin-view-note').innerText = pin.note;
+            const photoEl = document.getElementById('pin-view-photo');
+            const noPhotoEl = document.getElementById('pin-view-no-photo');
+            if (pin.photo) {
+                photoEl.src = pin.photo;
+                photoEl.classList.remove('hidden');
+                noPhotoEl.classList.add('hidden');
+            } else {
+                photoEl.classList.add('hidden');
+                noPhotoEl.classList.remove('hidden');
+            }
+            document.getElementById('pin-view-delete').onclick = () => deletePin(idx);
+            document.getElementById('pin-view-modal').style.display = 'flex';
+        }
+
+        function closePinViewModal() {
+            document.getElementById('pin-view-modal').style.display = 'none';
+            viewingPinIndex = null;
+        }
+
+        function deletePin(idx) {
+            if (!confirm(`ลบหมุด #${idx + 1} ใช่หรือไม่?`)) return;
+            projectData[activeRoomKey].pins.splice(idx, 1);
+            renderPins();
+            closePinViewModal();
+        }
+
+        function clearAllPins() {
+            if (!activeRoomKey || !projectData[activeRoomKey]) return;
+            const pins = projectData[activeRoomKey].pins || [];
+            if (pins.length === 0) return;
+            if (!confirm(`ล้างหมุดทั้งหมด ${pins.length} จุด ของห้อง ${activeRoomKey} ใช่หรือไม่?`)) return;
+            projectData[activeRoomKey].pins = [];
+            renderPins();
+        }
+
+        // ==============================
+        
+        window.onload = function() {
+            filterRooms();
+            if (activeRoomKey) {
+                loadChecklist(activeRoomKey);
+            }
+            
+        };
+    </script>
+</body>
+</html>
